@@ -6,6 +6,7 @@
  */
 window.MOVE_CAR_CONFIG = {
   contacts: [
-    // 在这里添加联系人。未配置时显示“暂无可用联系人”。
+    { name: "车主", phone: "15199687867" },
+    { name: "家人", phone: "19996054443" },
   ],
 };
