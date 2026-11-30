@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   'use strict';
   const validContact = (item) => item && typeof item.name === 'string' &&
     item.name.trim().length > 0 && typeof item.phone === 'string' && /^1[3-9]\d{9}$/.test(item.phone);
@@ -9,11 +9,37 @@
     { name: '联系人 A', phone: '13800000001' },
     { name: '联系人 B', phone: '13900000002' },
   ] : (Array.isArray(configured) ? configured : []);
-  const contacts = data.filter(validContact);
+  let contacts = data.filter(validContact);
   const list = document.getElementById('contacts');
   const toast = document.getElementById('toast');
   let toastTimer;
   document.getElementById('demo-note').hidden = !demo;
+
+  if (!demo && (window.MoveApi?.configured || window.MoveApi?.configError)) {
+    list.textContent = '正在加载联系人…';
+    list.setAttribute('aria-busy', 'true');
+    try {
+      const [records, settings] = await Promise.all([MoveApi.allContacts(), MoveApi.getSettings()]);
+      contacts = records.filter(validContact);
+      document.title = settings.title;
+      document.querySelector('.header').textContent = settings.title;
+      document.getElementById('page-title').textContent = settings.headline;
+      document.getElementById('description').textContent = settings.description;
+      document.getElementById('footer-note').textContent = settings.footer_note;
+      document.getElementById('thanks').textContent = settings.thanks;
+      list.textContent = '';
+    } catch {
+      list.textContent = '';
+      const message = document.createElement('p');
+      message.className = 'empty';
+      message.textContent = '联系人暂时加载失败，请检查网络后重试。';
+      const retry = document.createElement('button');
+      retry.type = 'button'; retry.className = 'action'; retry.textContent = '重新加载';
+      retry.addEventListener('click', () => location.reload());
+      list.append(message, retry);
+      return;
+    } finally { list.setAttribute('aria-busy', 'false'); }
+  }
 
   function notify(message, duration = 2000) {
     clearTimeout(toastTimer);
@@ -43,7 +69,7 @@
     empty.textContent = '暂无可用联系人';
     list.append(empty);
   }
-  contacts.forEach(({ name, phone }, index) => {
+  contacts.forEach(({ name, phone, note }, index) => {
     const card = document.createElement('article');
     card.className = 'contact';
     const top = document.createElement('div');
@@ -101,7 +127,14 @@
       call.href = `tel:${phone}`;
     }
     actions.append(copyButton, call);
-    card.append(top, actions);
+    card.append(top);
+    if (note) {
+      const description = document.createElement('p');
+      description.className = 'contact-note';
+      description.textContent = note;
+      card.append(description);
+    }
+    card.append(actions);
     list.append(card);
   });
 })();
