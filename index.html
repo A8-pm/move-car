@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#f4f6fa">
+  <meta name="description" content="如车辆影响您的通行，请联系车辆相关人员。">
+  <title>挪车联系</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="contacts.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="header">挪车联系</header>
+    <section class="intro" aria-labelledby="page-title">
+      <div class="car-icon"><img src="assets/car.svg" width="36" height="36" alt=""></div>
+      <h1 id="page-title">您好，需要挪车？</h1>
+      <p>如车辆影响您的通行，请联系以下人员</p>
+    </section>
+    <p class="demo-note" id="demo-note" hidden>演示预览 · 示例号码不可拨打</p>
+    <section id="contacts" class="contacts" aria-label="联系人列表"></section>
+    <noscript><p class="empty">请开启 JavaScript 后查看联系人。</p></noscript>
+    <footer>
+      <p>联系电话仅用于临时挪车沟通</p>
+      <p>感谢您的理解与配合</p>
+    </footer>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+</body>
+</html>
