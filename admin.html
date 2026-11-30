@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>管理后台 · 挪车联系</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="admin.css">
+  <script src="config.js" defer></script>
+  <script src="api.js" defer></script>
+  <script src="admin.js" defer></script>
+</head>
+<body class="admin-body">
+  <header class="admin-header"><div><strong>挪车联系</strong><span>管理后台</span></div><a href="./" target="_blank" rel="noopener">查看访客页面</a></header>
+  <main class="admin-main">
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <section id="setup" class="panel" hidden><h1>先连接管理服务</h1><p>请先按升级部署说明创建数据库和管理员，再填写 config.js。已有访客页面可继续使用。</p></section>
+    <section id="login-panel" class="panel login-panel" hidden>
+      <h1>管理员登录</h1><p class="hint">使用已分配管理员权限的邮箱登录。</p>
+      <form id="login-form">
+        <label for="email">管理员邮箱</label><input id="email" name="email" type="email" autocomplete="username" required maxlength="254">
+        <label for="password">密码</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+        <button class="primary" type="submit">登录后台</button>
+      </form>
+      <p class="hint small">此处不开放注册。忘记密码请通过 Supabase 项目管理端重置。</p>
+    </section>
+    <div id="dashboard" hidden>
+      <div class="dashboard-title"><div><h1>联系人与页面信息</h1><p class="hint" id="account"></p></div><button id="logout" type="button">退出登录</button></div>
+      <div class="admin-tabs" role="tablist" aria-label="管理模块">
+        <button id="contacts-tab" type="button" role="tab" aria-selected="true" aria-controls="contacts-panel" tabindex="0">联系人管理</button>
+        <button id="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel" tabindex="-1">页面信息</button>
+      </div>
+      <section id="contacts-panel" role="tabpanel" aria-labelledby="contacts-tab">
+        <div class="panel">
+          <div class="panel-title"><div><h2>联系人列表</h2><p class="hint" id="count">正在加载…</p></div><button id="refresh" type="button">刷新列表</button></div>
+          <div class="filters"><label for="search" class="sr-only">搜索称呼、号码或联系说明</label><input id="search" type="search" placeholder="搜索称呼、号码或联系说明"><label for="status" class="sr-only">状态筛选</label><select id="status"><option value="all">全部状态</option><option value="enabled">已启用</option><option value="disabled">已停用</option></select></div>
+          <div id="contact-list" class="admin-list" aria-live="polite"></div>
+        </div>
+        <div class="panel" id="editor-panel">
+          <h2 id="editor-title">新增联系人</h2>
+          <form id="contact-form">
+            <div class="field-grid"><div><label for="contact-name">称呼</label><input id="contact-name" required maxlength="40" placeholder="例如：车主"></div><div><label for="contact-phone">手机号码</label><input id="contact-phone" type="tel" inputmode="numeric" pattern="1[3-9][0-9]{9}" maxlength="11" required autocomplete="off" placeholder="国内 11 位手机号"></div></div>
+            <label for="contact-note">联系说明（选填，访客可见）</label><textarea id="contact-note" maxlength="200" rows="2" placeholder="例如：优先联系，未接通请联系家人"></textarea>
+            <div class="field-grid"><div><label for="contact-order">显示顺序</label><input id="contact-order" type="number" min="0" max="999999" step="1" value="0" required><p class="hint small">数字越小越靠前。</p></div><div class="check-field"><label><input id="contact-enabled" type="checkbox" checked> 启用此联系人</label><p class="hint small">停用后访客无法读取此联系人。</p></div></div>
+            <div class="form-actions"><button class="primary" id="save-contact" type="submit">新增联系人</button><button id="cancel-edit" type="button" hidden>取消编辑</button></div>
+          </form>
+        </div>
+      </section>
+      <section id="settings-panel" class="panel" role="tabpanel" aria-labelledby="settings-tab" hidden>
+        <h2>页面信息</h2><p class="hint">保存后，访客重新打开或刷新页面即可看到更新。</p>
+        <form id="settings-form">
+          <label for="site-title">页面标题</label><input id="site-title" required maxlength="30">
+          <label for="site-headline">引导主标题</label><input id="site-headline" required maxlength="40">
+          <label for="site-description">引导说明</label><textarea id="site-description" required maxlength="150" rows="2"></textarea>
+          <label for="site-footer">用途说明</label><textarea id="site-footer" required maxlength="150" rows="2"></textarea>
+          <label for="site-thanks">感谢文案</label><input id="site-thanks" required maxlength="100">
+          <button class="primary" type="submit">保存页面信息</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
