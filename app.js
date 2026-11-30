@@ -15,12 +15,30 @@
   let toastTimer;
   document.getElementById('demo-note').hidden = !demo;
 
+  const requestedVehicle = new URLSearchParams(location.search).get('vehicle');
+  if (!demo && requestedVehicle !== null && !window.MoveApi?.configured) {
+    list.textContent = '车辆服务尚未连接，请联系管理员。';
+    return;
+  }
+
   if (!demo && (window.MoveApi?.configured || window.MoveApi?.configError)) {
     list.textContent = '正在加载联系人…';
     list.setAttribute('aria-busy', 'true');
     try {
-      const [records, settings] = await Promise.all([MoveApi.allContacts(), MoveApi.getSettings()]);
+      const [vehicle, settings] = await Promise.all([MoveApi.getVehicle(requestedVehicle), MoveApi.getSettings()]);
+      if (!vehicle) {
+        list.textContent = '';
+        const unavailable = document.createElement('p'); unavailable.className = 'empty';
+        unavailable.textContent = '车辆不存在或已停用，请核对二维码或联系车主。';
+        list.append(unavailable);
+        return;
+      }
+      const records = await MoveApi.allContacts(false, vehicle.id);
       contacts = records.filter(validContact);
+      const vehicleLabel = document.createElement('p');
+      vehicleLabel.className = 'vehicle-label';
+      vehicleLabel.textContent = vehicle.plate ? `${vehicle.name} · ${vehicle.plate}` : vehicle.name;
+      document.querySelector('.intro').append(vehicleLabel);
       document.title = settings.title;
       document.querySelector('.header').textContent = settings.title;
       document.getElementById('page-title').textContent = settings.headline;

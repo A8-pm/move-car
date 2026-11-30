@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="admin.css">
   <script src="config.js" defer></script>
   <script src="api.js" defer></script>
+  <script src="vendor/qrcode.js" defer></script>
   <script src="admin.js" defer></script>
 </head>
 <body class="admin-body">
@@ -26,13 +27,27 @@
       <p class="hint small">此处不开放注册。忘记密码请通过 Supabase 项目管理端重置。</p>
     </section>
     <div id="dashboard" hidden>
-      <div class="dashboard-title"><div><h1>联系人与页面信息</h1><p class="hint" id="account"></p></div><button id="logout" type="button">退出登录</button></div>
+      <div class="dashboard-title"><div><h1>车辆与联系人管理</h1><p class="hint" id="account"></p></div><button id="logout" type="button">退出登录</button></div>
       <div class="admin-tabs" role="tablist" aria-label="管理模块">
+        <button id="vehicles-tab" type="button" role="tab" aria-selected="false" aria-controls="vehicles-panel" tabindex="-1">车辆与二维码</button>
         <button id="contacts-tab" type="button" role="tab" aria-selected="true" aria-controls="contacts-panel" tabindex="0">联系人管理</button>
         <button id="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel" tabindex="-1">页面信息</button>
       </div>
+      <section id="vehicles-panel" role="tabpanel" aria-labelledby="vehicles-tab" hidden>
+        <div class="panel"><div class="panel-title"><div><h2>车辆与二维码</h2><p class="hint">每辆车都有独立链接和二维码。修改车辆信息不会改变二维码。</p></div><button id="refresh-vehicles" type="button">刷新车辆</button></div>
+          <label for="vehicle-search" class="sr-only">搜索车辆名称或车牌</label><input id="vehicle-search" type="search" placeholder="搜索车辆名称或车牌">
+          <div id="vehicle-list" aria-live="polite"></div>
+        </div>
+        <div class="panel" id="vehicle-editor"><h2 id="vehicle-editor-title">新增车辆</h2>
+          <form id="vehicle-form"><div class="field-grid"><div><label for="vehicle-name">车辆称呼（访客可见）</label><input id="vehicle-name" required maxlength="40" placeholder="例如：我的轿车"></div><div><label for="vehicle-plate">车牌号（选填，访客可见）</label><input id="vehicle-plate" maxlength="20" placeholder="例如：甘A12345"></div></div>
+            <label><input id="vehicle-enabled" type="checkbox" checked> 启用此车辆</label><p class="hint small">停用后，该车二维码显示停用提示，访客无法读取其联系人。</p>
+            <div class="form-actions"><button id="save-vehicle" class="primary" type="submit">新增车辆</button><button id="cancel-vehicle" type="button" hidden>取消编辑</button></div>
+          </form>
+        </div>
+      </section>
       <section id="contacts-panel" role="tabpanel" aria-labelledby="contacts-tab">
         <div class="panel">
+          <label for="active-vehicle">当前管理车辆</label><select id="active-vehicle"></select><p id="active-vehicle-hint" class="hint small"></p>
           <div class="panel-title"><div><h2>联系人列表</h2><p class="hint" id="count">正在加载…</p></div><button id="refresh" type="button">刷新列表</button></div>
           <div class="filters"><label for="search" class="sr-only">搜索称呼、号码或联系说明</label><input id="search" type="search" placeholder="搜索称呼、号码或联系说明"><label for="status" class="sr-only">状态筛选</label><select id="status"><option value="all">全部状态</option><option value="enabled">已启用</option><option value="disabled">已停用</option></select></div>
           <div id="contact-list" class="admin-list" aria-live="polite"></div>
@@ -48,7 +63,7 @@
         </div>
       </section>
       <section id="settings-panel" class="panel" role="tabpanel" aria-labelledby="settings-tab" hidden>
-        <h2>页面信息</h2><p class="hint">保存后，访客重新打开或刷新页面即可看到更新。</p>
+        <h2>页面信息</h2><p class="hint">所有车辆共用这些引导文案。保存后，访客重新打开或刷新页面即可看到更新。</p>
         <form id="settings-form">
           <label for="site-title">页面标题</label><input id="site-title" required maxlength="30">
           <label for="site-headline">引导主标题</label><input id="site-headline" required maxlength="40">
@@ -59,6 +74,7 @@
         </form>
       </section>
     </div>
+    <dialog id="qr-dialog" aria-labelledby="qr-title"><div class="panel-title"><h2 id="qr-title">车辆二维码</h2><button id="close-qr" type="button">关闭</button></div><canvas id="qr-canvas" aria-label="当前车辆访问二维码"></canvas><p id="qr-status" class="hint" role="status"></p><label for="qr-link">该车访问链接</label><input id="qr-link" readonly><div class="form-actions"><a id="qr-open" target="_blank" rel="noopener">打开联系页</a><a id="qr-download" download="挪车二维码.png" hidden>下载二维码 PNG</a></div><p class="hint small">打印建议至少 4 厘米宽，保留白边，并先用手机扫码验证。</p></dialog>
   </main>
 </body>
 </html>

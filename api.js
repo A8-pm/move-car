@@ -50,7 +50,8 @@
         if (admin && response.status === 401) clearSession();
         const msg = response.status === 401 ? '登录已过期或凭据无效，请重新登录。'
           : response.status === 403 ? '没有管理员权限，操作未被允许。'
-          : response.status === 409 ? '数据冲突，请刷新后再试。'
+          : ['23503', '23001'].includes(data?.code) ? '该车辆仍有关联联系人，请先处理联系人后再删除。'
+          : response.status === 409 ? '数据冲突或仍有关联联系人，请刷新并检查后重试。'
           : response.status === 429 ? '操作太频繁，请稍后再试。'
           : method === 'POST' && path.startsWith('/auth/') ? '登录失败，请检查邮箱、密码和账号状态。'
           : '请求失败，请检查数据格式、数据库配置或稍后重试。';
@@ -62,10 +63,13 @@
       throw new ApiError(error.name === 'AbortError' ? '请求超时，请检查网络后重试。' : '无法连接服务，请检查网络后重试。');
     } finally { clearTimeout(timer); }
   }
-  async function allContacts(admin = false) {
+  const validId = id => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  async function allContacts(admin = false, vehicleId) {
+    if (vehicleId !== undefined && !validId(vehicleId)) throw new ApiError('车辆标识无效。');
+    if (!admin && !vehicleId) throw new ApiError('请指定车辆。');
     const rows = [];
     for (let offset = 0; offset < 10000; offset += 500) {
-      const page = await request(`/rest/v1/move_contacts?select=*&order=sort_order.asc,created_at.asc,id.asc&limit=500&offset=${offset}${admin ? '' : '&enabled=eq.true'}`, { admin });
+      const page = await request(`/rest/v1/move_contacts?select=*&order=sort_order.asc,created_at.asc,id.asc&limit=500&offset=${offset}${admin ? '' : '&enabled=eq.true'}${vehicleId ? '&vehicle_id=eq.' + encodeURIComponent(vehicleId) : ''}`, { admin });
       if (!Array.isArray(page)) throw new ApiError('联系人数据格式异常。');
       rows.push(...page);
       if (page.length < 500) return rows;
@@ -110,7 +114,9 @@
   }
   async function saveContact(value, existing) {
     const body = contactPayload(value);
-    const filter = existing ? `?id=eq.${encodeURIComponent(existing.id)}&updated_at=eq.${encodeURIComponent(existing.updated_at)}` : '';
+    if (!validId(value.vehicle_id)) throw new ApiError('请先选择有效车辆。');
+    body.vehicle_id = value.vehicle_id;
+    const filter = existing ? `?id=eq.${encodeURIComponent(existing.id)}&updated_at=eq.${encodeURIComponent(existing.updated_at)}&vehicle_id=eq.${encodeURIComponent(existing.vehicle_id)}` : '';
     const result = await request('/rest/v1/move_contacts' + filter, { method: existing ? 'PATCH' : 'POST', body, admin: true, prefer: 'return=representation' });
     if (!Array.isArray(result) || !result.length) throw new ApiError('数据已变更或权限已撤销，请刷新列表后重试。', 409);
     return result[0];
@@ -134,5 +140,36 @@
     if (!Array.isArray(rows) || !rows.length) throw new ApiError('页面信息已变更或权限已撤销，请刷新后重试。', 409);
     return rows[0];
   }
-  window.MoveApi = { configured, configError, request, token, clearSession, login, logout, checkAdmin, allContacts, saveContact, deleteContact, getSettings, saveSettings };
+  async function allVehicles(admin = false) {
+    const result = [];
+    for (let offset = 0; offset < 10000; offset += 500) {
+      const page = await request(`/rest/v1/move_vehicles?select=*&order=is_default.desc,created_at.asc,id.asc&limit=500&offset=${offset}`, { admin });
+      if (!Array.isArray(page)) throw new ApiError('车辆数据格式异常，请确认已执行多车升级 SQL。');
+      result.push(...page);
+      if (page.length < 500) return result;
+    }
+    throw new ApiError('车辆过多，请联系维护人员。');
+  }
+  async function getVehicle(id) {
+    if (id !== null && !validId(id)) return null;
+    const filter = id === null ? 'is_default=eq.true' : 'id=eq.' + encodeURIComponent(id);
+    const result = await request(`/rest/v1/move_vehicles?select=*&enabled=eq.true&${filter}`);
+    if (!Array.isArray(result)) throw new ApiError('车辆数据格式异常。');
+    return result[0] || null;
+  }
+  async function saveVehicle(value, existing) {
+    const body = { name: String(value.name || '').trim(), plate: String(value.plate || '').trim(), enabled: Boolean(value.enabled) };
+    if (!body.name || body.name.length > 40) throw new ApiError('车辆称呼须为 1～40 个字符。');
+    if (body.plate.length > 20) throw new ApiError('车牌号不能超过 20 个字符。');
+    const filter = existing ? `?id=eq.${encodeURIComponent(existing.id)}&updated_at=eq.${encodeURIComponent(existing.updated_at)}` : '';
+    const result = await request('/rest/v1/move_vehicles' + filter, { method: existing ? 'PATCH' : 'POST', body, admin: true, prefer: 'return=representation' });
+    if (!Array.isArray(result) || !result.length) throw new ApiError('车辆已变更或权限已撤销，请刷新后重试。', 409);
+    return result[0];
+  }
+  async function deleteVehicle(existing) {
+    if (existing.is_default) throw new ApiError('默认车辆关联原二维码，不能删除，可以停用。');
+    const result = await request(`/rest/v1/move_vehicles?id=eq.${encodeURIComponent(existing.id)}&updated_at=eq.${encodeURIComponent(existing.updated_at)}`, { method: 'DELETE', admin: true, prefer: 'return=representation' });
+    if (!Array.isArray(result) || !result.length) throw new ApiError('车辆已变更或权限已撤销，请刷新后重试。', 409);
+  }
+  window.MoveApi = { configured, configError, request, token, clearSession, login, logout, checkAdmin, allContacts, saveContact, deleteContact, getSettings, saveSettings, allVehicles, getVehicle, saveVehicle, deleteVehicle, validId };
 })();
