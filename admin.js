@@ -191,6 +191,9 @@
     try {
       if (!window.VehicleQR?.toCanvas) throw Error('二维码资源未加载，请确认已上传 vendor 文件夹。');
       await window.VehicleQR.toCanvas($('qr-canvas'), link, { errorCorrectionLevel: 'M', margin: 4, width: 960 });
+      // Keep the downloaded PNG high-resolution while displaying a compact preview.
+      $('qr-canvas').style.width = 'min(100%, 300px)';
+      $('qr-canvas').style.height = 'auto';
       $('qr-canvas').hidden = false;
       $('qr-download').href = $('qr-canvas').toDataURL('image/png');
       $('qr-download').download = `挪车二维码-${(vehicle.plate || vehicle.name).replace(/[\\/:*?"<>|]/g, '_')}.png`;
